@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f6f8fb;
+  --surface: #ffffff;
+  --surface-alt: #eef1f5;
+  --foreground: #17222e;
+  --muted: #5b6b7c;
+  --faint: #8b98a6;
+  --border: #e1e6ec;
+  --primary: #0d2a52;
+  --primary-strong: #081d38;
+  --primary-mid: #154485;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e7ecf4;
+  --accent: #f9bc06;
+  --accent-strong: #d9a105;
+  --accent-foreground: #003866;
+  --accent-soft: #fdf1cf;
+  --success: #2f7d5e;
+  --success-soft: #e1f0e9;
+  --critical: #b23b3b;
+  --critical-soft: #f6e4e4;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--surface-alt);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-mid: var(--primary-mid);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-critical: var(--critical);
+  --color-critical-soft: var(--critical-soft);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-montserrat);
+
+  --shadow-soft: 0 1px 2px rgb(13 42 82 / 0.06), 0 1px 1px rgb(13 42 82 / 0.05);
+  --shadow-card: 0 1px 2px rgb(13 42 82 / 0.04), 0 8px 20px -6px rgb(13 42 82 / 0.12);
+  --shadow-card-hover: 0 2px 4px rgb(13 42 82 / 0.05), 0 16px 32px -8px rgb(13 42 82 / 0.18);
+  --shadow-elevated: 0 8px 16px -4px rgb(13 42 82 / 0.16), 0 24px 48px -12px rgb(13 42 82 / 0.24);
+  --shadow-accent-glow: 0 10px 24px -6px rgb(249 188 6 / 0.38);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+/* Decorative surfaces for hero / marketing-adjacent panels */
+.bg-grid-light {
+  background-image: radial-gradient(circle, rgb(255 255 255 / 0.16) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.bg-hero-glow {
+  background-image:
+    radial-gradient(560px circle at 15% -10%, rgb(255 255 255 / 0.12), transparent 60%),
+    radial-gradient(480px circle at 105% 105%, rgb(249 188 6 / 0.16), transparent 55%);
+}
+
+.bg-noise-soft {
+  background-image: radial-gradient(circle, rgb(13 42 82 / 0.05) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+@media print {
+  aside,
+  header {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+}
