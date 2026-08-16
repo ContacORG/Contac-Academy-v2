@@ -1,11 +1,9 @@
 "use client";
 
 import { CalendarPlus } from "lucide-react";
-import { buildICS } from "@/lib/ics";
-import { slugify } from "@/lib/slugify";
+import { buildGoogleCalendarUrl } from "@/lib/ics";
 
 export function AddToCalendarButton({
-  id,
   title,
   description,
   startsAt,
@@ -18,22 +16,13 @@ export function AddToCalendarButton({
   location?: string | null;
 }) {
   function handleClick() {
-    const ics = buildICS({
-      uid: id,
+    const url = buildGoogleCalendarUrl({
       title,
       description,
       startsAt: new Date(startsAt),
       location,
     });
-    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${slugify(title)}.ics`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    window.open(url, "_blank", "noopener,noreferrer");
   }
 
   return (

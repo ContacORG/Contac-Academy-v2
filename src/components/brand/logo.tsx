@@ -1,5 +1,5 @@
 const SIZES = {
-  sm: "h-9",
+  sm: "h-12",
   md: "h-10",
   lg: "h-12",
 };

@@ -40,3 +40,28 @@ export function buildICS({
 
   return lines.join("\r\n");
 }
+
+export function buildGoogleCalendarUrl({
+  title,
+  description,
+  startsAt,
+  durationMinutes = 60,
+  location,
+}: {
+  title: string;
+  description?: string | null;
+  startsAt: Date;
+  durationMinutes?: number;
+  location?: string | null;
+}): string {
+  const endsAt = new Date(startsAt.getTime() + durationMinutes * 60 * 1000);
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: title,
+    dates: `${toICSDate(startsAt)}/${toICSDate(endsAt)}`,
+  });
+  if (description) params.set("details", description);
+  if (location) params.set("location", location);
+
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
