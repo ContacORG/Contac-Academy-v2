@@ -4,8 +4,9 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   experimental: {
     serverActions: {
-      bodySizeLimit: "25mb",
+      bodySizeLimit: "2gb",
     },
+    proxyClientMaxBodySize: "2gb",
   },
 };
 
