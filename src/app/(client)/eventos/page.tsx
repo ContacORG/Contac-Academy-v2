@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Calendar, MapPin, Video, PlayCircle } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
+import { getEventStatus } from "@/lib/event-status";
+import { AddToCalendarButton } from "@/components/client/add-to-calendar-button";
 
 export default async function EventosPage() {
   const events = await prisma.event.findMany({
@@ -9,9 +11,15 @@ export default async function EventosPage() {
     include: { course: true },
   });
 
-  const now = new Date();
-  const upcoming = events.filter((e) => e.startsAt >= now).reverse();
-  const past = events.filter((e) => e.startsAt < now);
+  const withStatus = events.map((event) => ({
+    event,
+    status: getEventStatus(event.startsAt, event.recordingUrl),
+  }));
+
+  const upcoming = withStatus
+    .filter((e) => e.status.status === "em-breve" || e.status.status === "hoje" || e.status.status === "ao-vivo")
+    .reverse();
+  const past = withStatus.filter((e) => e.status.status === "gravacao" || e.status.status === "encerrado");
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-8">
@@ -28,10 +36,11 @@ export default async function EventosPage() {
         <h2 className="text-lg font-semibold text-foreground">Próximos encontros</h2>
         {upcoming.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted">
-            Nenhum encontro agendado no momento.
+            Nenhum encontro agendado no momento. Fique de olho em Comunicados — avisamos por lá
+            assim que um novo encontro for marcado.
           </p>
         ) : (
-          upcoming.map((event) => (
+          upcoming.map(({ event, status }) => (
             <div
               key={event.id}
               className="flex flex-col gap-4 rounded-xl border border-border bg-surface shadow-soft p-5 sm:flex-row sm:items-center sm:justify-between"
@@ -48,7 +57,7 @@ export default async function EventosPage() {
                 <div>
                   <div className="mb-1 flex items-center gap-2">
                     <p className="font-semibold text-foreground">{event.title}</p>
-                    <Badge variant="accent">Em breve</Badge>
+                    <Badge variant={status.variant}>{status.label}</Badge>
                   </div>
                   {event.description && (
                     <p className="mb-1.5 text-sm text-muted">{event.description}</p>
@@ -72,16 +81,25 @@ export default async function EventosPage() {
                   </div>
                 </div>
               </div>
-              {event.isOnline && event.meetingUrl && (
-                <a
-                  href={event.meetingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition hover:bg-accent-strong"
-                >
-                  Participar do encontro
-                </a>
-              )}
+              <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                <AddToCalendarButton
+                  id={event.id}
+                  title={event.title}
+                  description={event.description}
+                  startsAt={event.startsAt.toISOString()}
+                  location={event.isOnline ? event.meetingUrl : event.location}
+                />
+                {event.isOnline && event.meetingUrl && (
+                  <a
+                    href={event.meetingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition hover:bg-accent-strong"
+                  >
+                    Participar do encontro
+                  </a>
+                )}
+              </div>
             </div>
           ))
         )}
@@ -91,16 +109,20 @@ export default async function EventosPage() {
         <h2 className="text-lg font-semibold text-foreground">Encontros anteriores</h2>
         {past.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted">
-            Nenhum encontro realizado ainda.
+            Você ainda não participou de nenhum encontro. As gravações dos próximos eventos
+            aparecerão aqui.
           </p>
         ) : (
-          past.map((event) => (
+          past.map(({ event, status }) => (
             <div
               key={event.id}
               className="flex flex-col gap-3 rounded-xl border border-border bg-surface shadow-soft p-5 sm:flex-row sm:items-center sm:justify-between"
             >
               <div>
-                <p className="font-semibold text-foreground">{event.title}</p>
+                <div className="mb-1 flex items-center gap-2">
+                  <p className="font-semibold text-foreground">{event.title}</p>
+                  <Badge variant={status.variant}>{status.label}</Badge>
+                </div>
                 <p className="text-xs text-faint">
                   {event.startsAt.toLocaleDateString("pt-BR")}
                   {event.course && ` · ${event.course.title}`}

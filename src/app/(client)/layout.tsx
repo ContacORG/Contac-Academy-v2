@@ -1,5 +1,5 @@
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getEffectiveSession } from "@/lib/impersonation";
 import { getSupportSettings } from "@/lib/support";
 import { getNotifications } from "@/lib/notifications";
 import { ClientShell } from "@/components/client/client-shell";
@@ -10,8 +10,8 @@ export default async function ClientAreaLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth();
-  const userId = session?.user?.id;
+  const session = await getEffectiveSession();
+  const userId = session?.userId;
 
   const [support, user] = await Promise.all([
     getSupportSettings(),
@@ -29,10 +29,12 @@ export default async function ClientAreaLayout({
 
   return (
     <ClientShell
-      userName={session?.user?.name ?? "Cliente"}
+      userName={session?.name ?? "Cliente"}
       companyName={user?.companyName ?? null}
       notifications={notifications.items}
       unreadCount={notifications.unreadCount}
+      isImpersonating={session?.isImpersonating ?? false}
+      adminName={session?.adminName}
     >
       {children}
       <SupportWidget

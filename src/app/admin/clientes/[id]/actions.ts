@@ -19,6 +19,7 @@ export async function updateClientInfo(
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const companyName = String(formData.get("companyName") ?? "").trim() || null;
+  const tradeName = String(formData.get("tradeName") ?? "").trim() || null;
   const cnpj = String(formData.get("cnpj") ?? "").trim() || null;
   const taxRegime = String(formData.get("taxRegime") ?? "").trim() || null;
   if (!name || !email) return { error: "Preencha nome e e-mail." };
@@ -28,7 +29,7 @@ export async function updateClientInfo(
 
   await prisma.user.update({
     where: { id: clientId },
-    data: { name, email, companyName, cnpj, taxRegime },
+    data: { name, email, companyName, tradeName, cnpj, taxRegime },
   });
   revalidatePath(`/admin/clientes/${clientId}`);
   revalidatePath("/admin/clientes");

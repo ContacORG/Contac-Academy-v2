@@ -19,8 +19,17 @@ export async function createAnnouncementAction(
   const linkUrl = String(formData.get("linkUrl") ?? "").trim() || null;
   const expiresAtRaw = String(formData.get("expiresAt") ?? "");
   const expiresAt = expiresAtRaw ? new Date(expiresAtRaw) : null;
+  const pinned = formData.get("pinned") === "on";
+  const publishAtRaw = String(formData.get("publishAt") ?? "");
+  const publishedAt = publishAtRaw ? new Date(publishAtRaw) : new Date();
+
+  const audience = String(formData.get("audience") ?? "todos");
+  const groupId = audience === "grupo" ? String(formData.get("groupId") ?? "") || null : null;
+  const targetUserId = audience === "cliente" ? String(formData.get("targetUserId") ?? "") || null : null;
 
   if (!title || !body) return { error: "Preencha o título e o texto do comunicado." };
+  if (audience === "grupo" && !groupId) return { error: "Selecione um grupo." };
+  if (audience === "cliente" && !targetUserId) return { error: "Selecione um cliente." };
 
   await prisma.announcement.create({
     data: {
@@ -29,7 +38,10 @@ export async function createAnnouncementAction(
       category,
       linkUrl,
       expiresAt,
-      publishedAt: new Date(),
+      pinned,
+      groupId,
+      targetUserId,
+      publishedAt,
       createdById: admin.user.id,
     },
   });
@@ -37,7 +49,7 @@ export async function createAnnouncementAction(
   revalidatePath("/admin/comunicados");
   revalidatePath("/comunicados");
   revalidatePath("/dashboard");
-  return { success: "Comunicado publicado." };
+  return { success: publishedAt > new Date() ? "Comunicado agendado." : "Comunicado publicado." };
 }
 
 export async function deleteAnnouncementAction(announcementId: string) {
@@ -45,6 +57,16 @@ export async function deleteAnnouncementAction(announcementId: string) {
   if (!admin) return;
 
   await prisma.announcement.delete({ where: { id: announcementId } });
+  revalidatePath("/admin/comunicados");
+  revalidatePath("/comunicados");
+  revalidatePath("/dashboard");
+}
+
+export async function togglePinAction(announcementId: string, pinned: boolean) {
+  const admin = await requireAdminSession();
+  if (!admin) return;
+
+  await prisma.announcement.update({ where: { id: announcementId }, data: { pinned: !pinned } });
   revalidatePath("/admin/comunicados");
   revalidatePath("/comunicados");
   revalidatePath("/dashboard");

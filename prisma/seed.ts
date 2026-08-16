@@ -14,7 +14,20 @@ async function main() {
     "Gestão",
   ];
   for (const name of defaultCategories) {
-    await prisma.category.upsert({ where: { name }, update: {}, create: { name } });
+    await prisma.category.upsert({
+      where: { name_kind: { name, kind: "course" } },
+      update: {},
+      create: { name, kind: "course" },
+    });
+  }
+
+  const defaultMaterialCategories = ["Guias", "Checklists", "Planilhas", "Slides", "Legislação", "Modelos"];
+  for (const name of defaultMaterialCategories) {
+    await prisma.category.upsert({
+      where: { name_kind: { name, kind: "material" } },
+      update: {},
+      create: { name, kind: "material" },
+    });
   }
 
   const adminPasswordHash = await bcrypt.hash("Contac@2026", 10);

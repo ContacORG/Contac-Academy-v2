@@ -20,6 +20,7 @@ enum UserStatus {
 enum CourseStatus {
   DRAFT
   PUBLISHED
+  ARCHIVED
 }
 
 enum LessonStatus {
@@ -43,25 +44,31 @@ model User {
   status                 UserStatus @default(ACTIVE)
   lastLoginAt            DateTime?
   companyName            String?
+  tradeName              String?
   cnpj                   String?
   taxRegime              String?
   notificationsCheckedAt DateTime?
   createdAt              DateTime   @default(now())
   updatedAt              DateTime   @updatedAt
 
-  groups          UserGroup[]
-  courseAccess    CourseAccess[]
-  lessonProgress  LessonProgress[]
-  accessLogs      AccessLog[]
-  announcements   Announcement[]
-  passwordResets  PasswordReset[]
-  events          Event[]
+  groups              UserGroup[]
+  courseAccess        CourseAccess[]
+  lessonProgress      LessonProgress[]
+  accessLogs          AccessLog[]
+  announcements       Announcement[]     @relation("AnnouncementAuthor")
+  targetedAnnouncements Announcement[]   @relation("AnnouncementTarget")
+  announcementReads   AnnouncementRead[]
+  passwordResets      PasswordReset[]
+  events              Event[]
 }
 
 model Category {
   id        String   @id @default(cuid())
-  name      String   @unique
+  name      String
+  kind      String   @default("course")
   createdAt DateTime @default(now())
+
+  @@unique([name, kind])
 }
 
 model ClientGroup {
@@ -70,8 +77,9 @@ model ClientGroup {
   description String?
   createdAt   DateTime @default(now())
 
-  members      UserGroup[]
-  courseAccess CourseAccess[]
+  members       UserGroup[]
+  courseAccess  CourseAccess[]
+  announcements Announcement[]
 }
 
 model UserGroup {
@@ -138,6 +146,7 @@ model Material {
   fileUrl     String
   fileType    String
   category    String?
+  archived    Boolean   @default(false)
   courseId    String?
   lessonId    String?
   publishedAt DateTime  @default(now())
@@ -186,16 +195,34 @@ model AccessLog {
 }
 
 model Announcement {
-  id          String    @id @default(cuid())
-  title       String
-  body        String
-  category    String?
-  linkUrl     String?
-  publishedAt DateTime  @default(now())
-  expiresAt   DateTime?
-  createdById String
+  id           String    @id @default(cuid())
+  title        String
+  body         String
+  category     String?
+  linkUrl      String?
+  pinned       Boolean   @default(false)
+  groupId      String?
+  targetUserId String?
+  publishedAt  DateTime  @default(now())
+  expiresAt    DateTime?
+  createdById  String
 
-  createdBy User @relation(fields: [createdById], references: [id])
+  createdBy  User         @relation("AnnouncementAuthor", fields: [createdById], references: [id])
+  group      ClientGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  targetUser User?        @relation("AnnouncementTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+  reads      AnnouncementRead[]
+}
+
+model AnnouncementRead {
+  id             String   @id @default(cuid())
+  userId         String
+  announcementId String
+  readAt         DateTime @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, announcementId])
 }
 
 model Event {

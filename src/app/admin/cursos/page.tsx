@@ -46,7 +46,9 @@ export default async function CursosPage() {
             <Link
               key={course.id}
               href={`/admin/cursos/${course.id}`}
-              className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-soft transition hover:border-primary/40 hover:shadow-card"
+              className={`flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-soft transition hover:border-primary/40 hover:shadow-card ${
+                course.status === "ARCHIVED" ? "opacity-60" : ""
+              }`}
             >
               <div className="relative h-20" style={{ background: theme.gradient }}>
                 {course.coverImageUrl && (
@@ -61,11 +63,9 @@ export default async function CursosPage() {
               <div className="flex flex-1 flex-col gap-3 p-5">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="font-semibold text-foreground">{course.title}</h2>
-                  {course.status === "PUBLISHED" ? (
-                    <Badge variant="success">Publicado</Badge>
-                  ) : (
-                    <Badge variant="neutral">Rascunho</Badge>
-                  )}
+                  {course.status === "PUBLISHED" && <Badge variant="success">Publicado</Badge>}
+                  {course.status === "DRAFT" && <Badge variant="neutral">Rascunho</Badge>}
+                  {course.status === "ARCHIVED" && <Badge variant="neutral">Arquivado</Badge>}
                 </div>
                 <span className="w-fit rounded-full bg-surface-alt px-2.5 py-0.5 text-[11px] font-medium text-muted">
                   {theme.label}

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { FileText } from "lucide-react";
-import { auth } from "@/lib/auth";
+import { getEffectiveSession } from "@/lib/impersonation";
 import { prisma } from "@/lib/prisma";
 import { getAccessibleCourseIds } from "@/lib/access";
+import { MaterialLink } from "@/components/client/material-link";
 
 export default async function MateriaisPage({
   searchParams,
@@ -10,12 +11,13 @@ export default async function MateriaisPage({
   searchParams: Promise<{ categoria?: string }>;
 }) {
   const { categoria } = await searchParams;
-  const session = await auth();
-  const userId = session!.user.id;
+  const session = await getEffectiveSession();
+  const userId = session!.userId;
   const courseIds = await getAccessibleCourseIds(userId);
 
   const allMaterials = await prisma.material.findMany({
     where: {
+      archived: false,
       OR: [
         { courseId: { in: courseIds } },
         { lesson: { module: { courseId: { in: courseIds } } } },
@@ -76,11 +78,10 @@ export default async function MateriaisPage({
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {materials.map((m) => (
-            <a
+            <MaterialLink
               key={m.id}
+              materialId={m.id}
               href={m.fileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
               className="flex items-start gap-3 rounded-xl border border-border bg-surface shadow-soft p-4 transition hover:border-primary/40 hover:shadow-card"
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-strong">
@@ -101,7 +102,7 @@ export default async function MateriaisPage({
                   )}
                 </div>
               </div>
-            </a>
+            </MaterialLink>
           ))}
         </div>
       )}

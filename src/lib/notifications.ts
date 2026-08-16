@@ -12,6 +12,8 @@ export type NotificationItem = {
 export async function getNotifications(userId: string, checkedAt: Date | null) {
   const courseIds = await getAccessibleCourseIds(userId);
   const since = new Date(Date.now() - 1000 * 60 * 60 * 24 * 30);
+  const userGroups = await prisma.userGroup.findMany({ where: { userId }, select: { groupId: true } });
+  const groupIds = userGroups.map((g) => g.groupId);
 
   const [lessons, materials, announcements, events] = await Promise.all([
     prisma.lesson.findMany({
@@ -27,6 +29,7 @@ export async function getNotifications(userId: string, checkedAt: Date | null) {
     prisma.material.findMany({
       where: {
         publishedAt: { gte: since },
+        archived: false,
         OR: [
           { courseId: { in: courseIds } },
           { lesson: { module: { courseId: { in: courseIds } } } },
@@ -36,7 +39,10 @@ export async function getNotifications(userId: string, checkedAt: Date | null) {
       take: 10,
     }),
     prisma.announcement.findMany({
-      where: { publishedAt: { gte: since, lte: new Date() } },
+      where: {
+        publishedAt: { gte: since, lte: new Date() },
+        OR: [{ groupId: null, targetUserId: null }, { groupId: { in: groupIds } }, { targetUserId: userId }],
+      },
       orderBy: { publishedAt: "desc" },
       take: 10,
     }),

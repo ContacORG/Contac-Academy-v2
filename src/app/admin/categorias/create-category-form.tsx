@@ -4,7 +4,13 @@ import { useActionState, useRef, useEffect } from "react";
 import { FormToast } from "@/components/ui/form-toast";
 import { createCategoryAction, type CategoryState } from "./actions";
 
-export function CreateCategoryForm() {
+export function CreateCategoryForm({
+  kind = "course",
+  placeholder = "Nome da categoria (ex.: Societário)",
+}: {
+  kind?: "course" | "material";
+  placeholder?: string;
+}) {
   const [state, formAction, pending] = useActionState<CategoryState, FormData>(
     createCategoryAction,
     undefined
@@ -17,10 +23,11 @@ export function CreateCategoryForm() {
 
   return (
     <form ref={formRef} action={formAction} className="flex flex-col gap-3 sm:flex-row sm:items-start">
+      <input type="hidden" name="kind" value={kind} />
       <input
         name="name"
         required
-        placeholder="Nome da categoria (ex.: Societário)"
+        placeholder={placeholder}
         className="flex-1 rounded-lg border border-border bg-surface px-3.5 py-2.5 text-[15px] text-foreground placeholder:text-faint outline-none transition focus:border-primary focus:ring-2 focus:ring-primary-soft"
       />
       <button

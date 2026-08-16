@@ -1,13 +1,14 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, FileText, MessageCircle } from "lucide-react";
-import { auth } from "@/lib/auth";
+import { getEffectiveSession } from "@/lib/impersonation";
 import { prisma } from "@/lib/prisma";
 import { userHasCourseAccess } from "@/lib/access";
 import { getSupportSettings, whatsappLink } from "@/lib/support";
 import { formatDuration } from "@/lib/format";
 import { CompleteButton } from "./complete-button";
 import { VideoPlayer } from "@/components/client/video-player";
+import { MaterialLink } from "@/components/client/material-link";
 
 async function getOrderedLessons(courseId: string) {
   const modules = await prisma.module.findMany({
@@ -26,8 +27,8 @@ export default async function LessonPage({
   params: Promise<{ cursoId: string; aulaId: string }>;
 }) {
   const { cursoId, aulaId } = await params;
-  const session = await auth();
-  const userId = session!.user.id;
+  const session = await getEffectiveSession();
+  const userId = session!.userId;
 
   const hasAccess = await userHasCourseAccess(userId, cursoId);
   if (!hasAccess) notFound();
@@ -39,7 +40,7 @@ export default async function LessonPage({
       include: { module: true },
     }),
     prisma.material.findMany({
-      where: { lessonId: aulaId },
+      where: { lessonId: aulaId, archived: false },
       orderBy: { publishedAt: "desc" },
     }),
     getSupportSettings(),
@@ -112,17 +113,16 @@ export default async function LessonPage({
           <h2 className="mb-3 text-sm font-semibold text-foreground">Materiais desta aula</h2>
           <div className="flex flex-col gap-2">
             {materials.map((m) => (
-              <a
+              <MaterialLink
                 key={m.id}
+                materialId={m.id}
                 href={m.fileUrl}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="flex items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-sm transition hover:bg-surface-alt"
               >
                 <FileText className="h-4 w-4 shrink-0 text-accent-strong" />
                 <span className="flex-1 font-medium text-foreground">{m.title}</span>
                 <span className="text-xs uppercase text-faint">{m.fileType}</span>
-              </a>
+              </MaterialLink>
             ))}
           </div>
         </div>

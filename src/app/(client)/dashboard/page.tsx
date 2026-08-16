@@ -11,23 +11,25 @@ import {
   Sparkles,
   MessageCircle,
 } from "lucide-react";
-import { auth } from "@/lib/auth";
+import { getEffectiveSession } from "@/lib/impersonation";
 import { prisma } from "@/lib/prisma";
 import { getAccessibleCourseIds } from "@/lib/access";
-import { getCourseProgressSummary, getContinueWatching } from "@/lib/progress";
+import { getCourseProgressSummary, getContinueWatching, getSuggestedLessons } from "@/lib/progress";
 import { formatDuration } from "@/lib/format";
 import { getSupportSettings, whatsappLink } from "@/lib/support";
 import { getCourseTheme } from "@/lib/course-themes";
 import { announcementBadgeVariant } from "@/lib/announcement-categories";
+import { getVisibleAnnouncements } from "@/lib/announcements";
 import { CourseCard } from "@/components/client/course-card";
+import { MaterialLink } from "@/components/client/material-link";
 import { FadeIn } from "@/components/ui/fade-in";
 import { StatCard } from "@/components/ui/stat-card";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Badge } from "@/components/ui/badge";
 
 export default async function DashboardPage() {
-  const session = await auth();
-  const userId = session!.user.id;
+  const session = await getEffectiveSession();
+  const userId = session!.userId;
 
   const [user, courseIds, support] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { taxRegime: true } }),
@@ -74,15 +76,11 @@ export default async function DashboardPage() {
         )
       : null;
 
-  const [recentLessons, recentMaterials, materialsCount, announcements] = await Promise.all([
-    prisma.lesson.findMany({
-      where: { module: { courseId: { in: courseIds } }, status: "PUBLISHED" },
-      orderBy: { createdAt: "desc" },
-      take: 3,
-      include: { module: { include: { course: true } } },
-    }),
+  const [suggestedLessons, recentMaterials, materialsCount, announcements] = await Promise.all([
+    getSuggestedLessons(userId, courseIds),
     prisma.material.findMany({
       where: {
+        archived: false,
         OR: [{ courseId: { in: courseIds } }, { lesson: { module: { courseId: { in: courseIds } } } }],
       },
       orderBy: { publishedAt: "desc" },
@@ -90,24 +88,18 @@ export default async function DashboardPage() {
     }),
     prisma.material.count({
       where: {
+        archived: false,
         OR: [{ courseId: { in: courseIds } }, { lesson: { module: { courseId: { in: courseIds } } } }],
       },
     }),
-    prisma.announcement.findMany({
-      where: {
-        publishedAt: { lte: new Date() },
-        OR: [{ expiresAt: null }, { expiresAt: { gte: new Date() } }],
-      },
-      orderBy: { publishedAt: "desc" },
-      take: 3,
-    }),
+    getVisibleAnnouncements(userId, 3),
   ]);
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-10">
       <FadeIn>
         <h1 className="font-[family-name:var(--font-display)] text-2xl text-primary-strong">
-          Olá, {session!.user.name?.split(" ")[0]} 👋
+          Olá, {session!.name?.split(" ")[0]} 👋
         </h1>
         <p className="mt-1 text-sm text-muted">
           Bem-vindo à sua área de conhecimento Contac — conteúdos e treinamentos
@@ -329,22 +321,28 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <FadeIn delay={0.34} className="lg:col-span-1">
         <section>
-          <h2 className="mb-4 text-lg font-semibold text-foreground">Últimas aulas</h2>
+          <h2 className="mb-4 text-lg font-semibold text-foreground">
+            {suggestedLessons.mode === "continue"
+              ? "Continue aprendendo"
+              : suggestedLessons.mode === "start"
+                ? "Comece por aqui"
+                : "Aulas"}
+          </h2>
           <div className="flex flex-col gap-3">
-            {recentLessons.map((lesson) => (
+            {suggestedLessons.lessons.map((lesson) => (
               <Link
                 key={lesson.id}
-                href={`/cursos/${lesson.module.courseId}/aulas/${lesson.id}`}
+                href={`/cursos/${lesson.courseId}/aulas/${lesson.id}`}
                 className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3 text-sm transition hover:border-primary/40"
               >
                 <PlayCircle className="h-4 w-4 shrink-0 text-primary" />
                 <div className="min-w-0">
                   <p className="truncate font-medium text-foreground">{lesson.title}</p>
-                  <p className="truncate text-xs text-faint">{lesson.module.course.title}</p>
+                  <p className="truncate text-xs text-faint">{lesson.courseTitle}</p>
                 </div>
               </Link>
             ))}
-            {recentLessons.length === 0 && (
+            {suggestedLessons.lessons.length === 0 && (
               <p className="text-sm text-faint">Nenhuma aula disponível ainda.</p>
             )}
           </div>
@@ -356,11 +354,10 @@ export default async function DashboardPage() {
           <h2 className="mb-4 text-lg font-semibold text-foreground">Materiais recentes</h2>
           <div className="flex flex-col gap-3">
             {recentMaterials.map((material) => (
-              <a
+              <MaterialLink
                 key={material.id}
+                materialId={material.id}
                 href={material.fileUrl}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3 text-sm transition hover:border-primary/40"
               >
                 <FileText className="h-4 w-4 shrink-0 text-accent-strong" />
@@ -368,7 +365,7 @@ export default async function DashboardPage() {
                   <p className="truncate font-medium text-foreground">{material.title}</p>
                   <p className="truncate text-xs uppercase text-faint">{material.fileType}</p>
                 </div>
-              </a>
+              </MaterialLink>
             ))}
             {recentMaterials.length === 0 && (
               <p className="text-sm text-faint">Nenhum material publicado ainda.</p>

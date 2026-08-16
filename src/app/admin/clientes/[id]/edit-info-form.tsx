@@ -10,6 +10,7 @@ export function EditInfoForm({
   name,
   email,
   companyName,
+  tradeName,
   cnpj,
   taxRegime,
 }: {
@@ -17,6 +18,7 @@ export function EditInfoForm({
   name: string;
   email: string;
   companyName: string | null;
+  tradeName: string | null;
   cnpj: string | null;
   taxRegime: string | null;
 }) {
@@ -56,13 +58,25 @@ export function EditInfoForm({
       <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="companyName" className="text-sm font-medium text-foreground">
-            Empresa
+            Razão social
           </label>
           <input
             id="companyName"
             name="companyName"
             defaultValue={companyName ?? ""}
             placeholder="Razão social"
+            className="rounded-lg border border-border bg-surface px-3.5 py-2.5 text-[15px] text-foreground placeholder:text-faint outline-none transition focus:border-primary focus:ring-2 focus:ring-primary-soft"
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="tradeName" className="text-sm font-medium text-foreground">
+            Nome fantasia
+          </label>
+          <input
+            id="tradeName"
+            name="tradeName"
+            defaultValue={tradeName ?? ""}
+            placeholder="Nome fantasia (opcional)"
             className="rounded-lg border border-border bg-surface px-3.5 py-2.5 text-[15px] text-foreground placeholder:text-faint outline-none transition focus:border-primary focus:ring-2 focus:ring-primary-soft"
           />
         </div>

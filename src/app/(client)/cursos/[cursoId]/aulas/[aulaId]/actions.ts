@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth } from "@/lib/auth";
+import { getEffectiveSession } from "@/lib/impersonation";
 import { prisma } from "@/lib/prisma";
 
 export async function toggleLessonComplete(
@@ -9,9 +9,9 @@ export async function toggleLessonComplete(
   lessonId: string,
   complete: boolean
 ) {
-  const session = await auth();
-  if (!session?.user) return;
-  const userId = session.user.id;
+  const session = await getEffectiveSession();
+  if (!session) return;
+  const userId = session.userId;
 
   await prisma.lessonProgress.upsert({
     where: { userId_lessonId: { userId, lessonId } },
@@ -35,9 +35,9 @@ export async function updateLessonPosition(
   positionSeconds: number,
   durationSeconds: number
 ) {
-  const session = await auth();
-  if (!session?.user) return;
-  const userId = session.user.id;
+  const session = await getEffectiveSession();
+  if (!session) return;
+  const userId = session.userId;
 
   const existing = await prisma.lessonProgress.findUnique({
     where: { userId_lessonId: { userId, lessonId } },

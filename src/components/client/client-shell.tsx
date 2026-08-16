@@ -11,13 +11,16 @@ import {
   Calendar,
   Megaphone,
   UserRound,
+  HelpCircle,
   Menu,
   X,
   LogOut,
 } from "lucide-react";
 import { logoutAction } from "@/lib/logout-action";
+import { stopImpersonation } from "@/lib/impersonation-actions";
 import { Logo } from "@/components/brand/logo";
 import { NotificationBell } from "@/components/client/notification-bell";
+import { Footer } from "@/components/client/footer";
 import type { NotificationItem } from "@/lib/notifications";
 
 const NAV_ITEMS = [
@@ -27,6 +30,7 @@ const NAV_ITEMS = [
   { href: "/eventos", label: "Eventos", icon: Calendar },
   { href: "/comunicados", label: "Comunicados", icon: Megaphone },
   { href: "/perfil", label: "Meu Perfil", icon: UserRound },
+  { href: "/ajuda", label: "Ajuda", icon: HelpCircle },
 ];
 
 export function ClientShell({
@@ -34,12 +38,16 @@ export function ClientShell({
   companyName,
   notifications,
   unreadCount,
+  isImpersonating = false,
+  adminName,
   children,
 }: {
   userName: string;
   companyName?: string | null;
   notifications: NotificationItem[];
   unreadCount: number;
+  isImpersonating?: boolean;
+  adminName?: string;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -78,7 +86,21 @@ export function ClientShell({
   );
 
   return (
-    <div className="flex min-h-screen w-full bg-background">
+    <div className="flex min-h-screen w-full flex-col bg-background">
+      {isImpersonating && (
+        <div className="flex items-center justify-center gap-3 bg-accent px-4 py-2 text-center text-sm font-medium text-accent-foreground">
+          <span>
+            Visualizando como <strong>{userName}</strong>
+            {adminName ? ` (sessão de ${adminName})` : ""}
+          </span>
+          <form action={stopImpersonation}>
+            <button type="submit" className="underline hover:no-underline">
+              Voltar ao admin
+            </button>
+          </form>
+        </div>
+      )}
+      <div className="flex min-h-0 w-full flex-1">
       {/* Desktop sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-surface py-6 lg:flex">
         <div className="mb-8 px-6">
@@ -155,6 +177,8 @@ export function ClientShell({
         </header>
 
         <main className="flex-1 px-4 py-8 lg:px-8">{children}</main>
+        <Footer />
+      </div>
       </div>
     </div>
   );

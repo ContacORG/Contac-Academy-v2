@@ -1,10 +1,12 @@
 import { FileText } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { Badge } from "@/components/ui/badge";
 import { CreateMaterialForm } from "./create-material-form";
 import { DeleteMaterialButton } from "./delete-material-button";
+import { ArchiveMaterialButton } from "./archive-material-button";
 
 export default async function AdminMateriaisPage() {
-  const [materials, courses, modules] = await Promise.all([
+  const [materials, courses, modules, categories] = await Promise.all([
     prisma.material.findMany({
       orderBy: { publishedAt: "desc" },
       include: { course: true, lesson: true },
@@ -14,6 +16,7 @@ export default async function AdminMateriaisPage() {
       orderBy: { orderIndex: "asc" },
       include: { course: true, lessons: { orderBy: { orderIndex: "asc" } } },
     }),
+    prisma.category.findMany({ where: { kind: "material" }, orderBy: { name: "asc" } }),
   ]);
 
   const lessonOptions = modules.flatMap((m) =>
@@ -33,7 +36,11 @@ export default async function AdminMateriaisPage() {
 
       <section className="rounded-xl border border-border bg-surface shadow-soft p-6">
         <h2 className="mb-4 text-sm font-semibold text-foreground">Novo material</h2>
-        <CreateMaterialForm courses={courses} lessons={lessonOptions} />
+        <CreateMaterialForm
+          courses={courses}
+          lessons={lessonOptions}
+          categories={categories.map((c) => c.name)}
+        />
       </section>
 
       <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-soft">
@@ -49,7 +56,12 @@ export default async function AdminMateriaisPage() {
           </thead>
           <tbody>
             {materials.map((m) => (
-              <tr key={m.id} className="border-b border-border last:border-0 hover:bg-surface-alt">
+              <tr
+                key={m.id}
+                className={`border-b border-border last:border-0 hover:bg-surface-alt ${
+                  m.archived ? "opacity-60" : ""
+                }`}
+              >
                 <td className="px-5 py-3.5">
                   <a
                     href={m.fileUrl}
@@ -59,6 +71,7 @@ export default async function AdminMateriaisPage() {
                   >
                     <FileText className="h-4 w-4 shrink-0 text-accent-strong" />
                     {m.title}
+                    {m.archived && <Badge variant="neutral">Arquivado</Badge>}
                   </a>
                 </td>
                 <td className="px-5 py-3.5 text-muted">{m.category ?? "—"}</td>
@@ -69,7 +82,10 @@ export default async function AdminMateriaisPage() {
                   {m.publishedAt.toLocaleDateString("pt-BR")}
                 </td>
                 <td className="px-5 py-3.5 text-right">
-                  <DeleteMaterialButton materialId={m.id} materialTitle={m.title} />
+                  <div className="flex items-center justify-end gap-1">
+                    <ArchiveMaterialButton materialId={m.id} archived={m.archived} />
+                    <DeleteMaterialButton materialId={m.id} materialTitle={m.title} />
+                  </div>
                 </td>
               </tr>
             ))}

@@ -72,6 +72,26 @@ export async function toggleCourseStatus(courseId: string, currentStatus: "DRAFT
   revalidatePath("/dashboard");
 }
 
+export async function archiveCourseAction(courseId: string) {
+  const admin = await requireAdminSession();
+  if (!admin) return;
+
+  await prisma.course.update({ where: { id: courseId }, data: { status: "ARCHIVED" } });
+  revalidatePath(`/admin/cursos/${courseId}`);
+  revalidatePath("/admin/cursos");
+  revalidatePath("/meus-cursos");
+  revalidatePath("/dashboard");
+}
+
+export async function restoreCourseAction(courseId: string) {
+  const admin = await requireAdminSession();
+  if (!admin) return;
+
+  await prisma.course.update({ where: { id: courseId }, data: { status: "DRAFT" } });
+  revalidatePath(`/admin/cursos/${courseId}`);
+  revalidatePath("/admin/cursos");
+}
+
 export async function deleteCourseAction(courseId: string) {
   const admin = await requireAdminSession();
   if (!admin) return;

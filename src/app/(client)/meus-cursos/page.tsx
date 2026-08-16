@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { auth } from "@/lib/auth";
+import { getEffectiveSession } from "@/lib/impersonation";
 import { prisma } from "@/lib/prisma";
 import { getAccessibleCourseIds } from "@/lib/access";
 import { getCourseProgressSummary } from "@/lib/progress";
@@ -12,8 +12,8 @@ export default async function MeusCursosPage({
   searchParams: Promise<{ categoria?: string }>;
 }) {
   const { categoria } = await searchParams;
-  const session = await auth();
-  const userId = session!.user.id;
+  const session = await getEffectiveSession();
+  const userId = session!.userId;
 
   const courseIds = await getAccessibleCourseIds(userId);
   const allCourses = await prisma.course.findMany({

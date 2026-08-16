@@ -1,13 +1,27 @@
-import { Megaphone } from "lucide-react";
+import { Megaphone, Pin } from "lucide-react";
+import { getEffectiveSession } from "@/lib/impersonation";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { announcementBadgeVariant } from "@/lib/announcement-categories";
+import { getVisibleAnnouncements } from "@/lib/announcements";
 
 export default async function ComunicadosPage() {
-  const announcements = await prisma.announcement.findMany({
-    where: { publishedAt: { lte: new Date() } },
-    orderBy: { publishedAt: "desc" },
-  });
+  const session = await getEffectiveSession();
+  const userId = session!.userId;
+
+  const announcements = await getVisibleAnnouncements(userId);
+
+  if (announcements.length > 0) {
+    await Promise.all(
+      announcements.map((a) =>
+        prisma.announcementRead.upsert({
+          where: { userId_announcementId: { userId, announcementId: a.id } },
+          update: {},
+          create: { userId, announcementId: a.id },
+        })
+      )
+    );
+  }
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
@@ -22,17 +36,27 @@ export default async function ComunicadosPage() {
 
       {announcements.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted">
-          Nenhum comunicado publicado até o momento.
+          Nenhum comunicado por aqui ainda. Assim que a Contac publicar uma novidade, ela
+          aparecerá nesta página.
         </p>
       ) : (
         <div className="flex flex-col gap-4">
           {announcements.map((a) => {
             const expired = a.expiresAt ? a.expiresAt < new Date() : false;
             return (
-              <div key={a.id} className="rounded-xl border border-border bg-surface shadow-soft p-5">
+              <div
+                key={a.id}
+                className={`rounded-xl border p-5 shadow-soft ${
+                  a.pinned ? "border-accent-strong/40 bg-accent-soft/40" : "border-border bg-surface"
+                }`}
+              >
                 <div className="mb-2 flex items-start justify-between gap-4">
                   <div className="flex items-center gap-2.5">
-                    <Megaphone className="h-4 w-4 shrink-0 text-accent-strong" />
+                    {a.pinned ? (
+                      <Pin className="h-4 w-4 shrink-0 text-accent-strong" />
+                    ) : (
+                      <Megaphone className="h-4 w-4 shrink-0 text-accent-strong" />
+                    )}
                     <h2 className="font-semibold text-foreground">{a.title}</h2>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">

@@ -8,6 +8,8 @@ const CLIENT_PREFIXES = [
   "/materiais",
   "/comunicados",
   "/perfil",
+  "/eventos",
+  "/ajuda",
 ];
 
 export default auth((req) => {
@@ -54,6 +56,8 @@ export const config = {
     "/materiais/:path*",
     "/comunicados/:path*",
     "/perfil/:path*",
+    "/eventos/:path*",
+    "/ajuda/:path*",
     "/login",
   ],
 };

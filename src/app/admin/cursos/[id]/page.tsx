@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { CourseInfoForm } from "./course-info-form";
 import { CourseStatusToggle } from "./course-status-toggle";
+import { ArchiveCourseButton } from "./archive-course-button";
 import { DeleteCourseButton } from "./delete-course-button";
 import { ModuleControls } from "./module-controls";
 import { LessonControls } from "./lesson-controls";
@@ -32,7 +33,7 @@ export default async function CourseDetailPage({
     prisma.clientGroup.findMany({ orderBy: { name: "asc" } }),
     prisma.user.findMany({ where: { role: "CLIENT" }, orderBy: { name: "asc" } }),
     prisma.courseAccess.findMany({ where: { courseId: id } }),
-    prisma.category.findMany({ orderBy: { name: "asc" } }),
+    prisma.category.findMany({ where: { kind: "course" }, orderBy: { name: "asc" } }),
   ]);
   const grantedGroupIds = new Set(access.filter((a) => a.groupId).map((a) => a.groupId));
   const grantedUserIds = new Set(access.filter((a) => a.userId).map((a) => a.userId));
@@ -54,15 +55,16 @@ export default async function CourseDetailPage({
             <h1 className="font-[family-name:var(--font-display)] text-2xl text-primary-strong">
               {course.title}
             </h1>
-            {course.status === "PUBLISHED" ? (
-              <Badge variant="success">Publicado</Badge>
-            ) : (
-              <Badge variant="neutral">Rascunho</Badge>
-            )}
+            {course.status === "PUBLISHED" && <Badge variant="success">Publicado</Badge>}
+            {course.status === "DRAFT" && <Badge variant="neutral">Rascunho</Badge>}
+            {course.status === "ARCHIVED" && <Badge variant="neutral">Arquivado</Badge>}
           </div>
         </div>
-        <div className="flex gap-2.5">
-          <CourseStatusToggle courseId={course.id} status={course.status} />
+        <div className="flex flex-wrap gap-2.5">
+          {course.status !== "ARCHIVED" && (
+            <CourseStatusToggle courseId={course.id} status={course.status} />
+          )}
+          <ArchiveCourseButton courseId={course.id} archived={course.status === "ARCHIVED"} />
           <DeleteCourseButton courseId={course.id} courseTitle={course.title} />
         </div>
       </div>

@@ -14,15 +14,17 @@ export async function createCategoryAction(
   if (!admin) return { error: "Não autorizado." };
 
   const name = String(formData.get("name") ?? "").trim();
+  const kind = String(formData.get("kind") ?? "course").trim() === "material" ? "material" : "course";
   if (!name) return { error: "Informe um nome para a categoria." };
 
-  const existing = await prisma.category.findUnique({ where: { name } });
+  const existing = await prisma.category.findFirst({ where: { name, kind } });
   if (existing) return { error: "Já existe uma categoria com esse nome." };
 
-  await prisma.category.create({ data: { name } });
+  await prisma.category.create({ data: { name, kind } });
   revalidatePath("/admin/categorias");
   revalidatePath("/admin/cursos/novo");
   revalidatePath("/admin/cursos");
+  revalidatePath("/admin/materiais");
   return { success: "Categoria criada." };
 }
 
@@ -34,4 +36,5 @@ export async function deleteCategoryAction(categoryId: string) {
   revalidatePath("/admin/categorias");
   revalidatePath("/admin/cursos/novo");
   revalidatePath("/admin/cursos");
+  revalidatePath("/admin/materiais");
 }

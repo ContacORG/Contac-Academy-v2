@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, Award } from "lucide-react";
-import { auth } from "@/lib/auth";
+import { getEffectiveSession } from "@/lib/impersonation";
 import { prisma } from "@/lib/prisma";
 import { userHasCourseAccess } from "@/lib/access";
 import { getCourseProgressSummary } from "@/lib/progress";
@@ -14,8 +14,8 @@ export default async function CertificatePage({
   params: Promise<{ cursoId: string }>;
 }) {
   const { cursoId } = await params;
-  const session = await auth();
-  const userId = session!.user.id;
+  const session = await getEffectiveSession();
+  const userId = session!.userId;
 
   const hasAccess = await userHasCourseAccess(userId, cursoId);
   if (!hasAccess) notFound();

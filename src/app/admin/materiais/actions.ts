@@ -58,3 +58,13 @@ export async function deleteMaterialAction(materialId: string) {
   revalidatePath("/admin/materiais");
   revalidatePath("/materiais");
 }
+
+export async function toggleMaterialArchivedAction(materialId: string, archived: boolean) {
+  const admin = await requireAdminSession();
+  if (!admin) return;
+
+  await prisma.material.update({ where: { id: materialId }, data: { archived: !archived } });
+  revalidatePath("/admin/materiais");
+  revalidatePath("/materiais");
+  revalidatePath("/dashboard");
+}

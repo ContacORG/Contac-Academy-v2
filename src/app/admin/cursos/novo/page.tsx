@@ -4,7 +4,10 @@ import { prisma } from "@/lib/prisma";
 import { CreateCourseForm } from "./create-course-form";
 
 export default async function NewCoursePage() {
-  const categories = await prisma.category.findMany({ orderBy: { name: "asc" } });
+  const categories = await prisma.category.findMany({
+    where: { kind: "course" },
+    orderBy: { name: "asc" },
+  });
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">

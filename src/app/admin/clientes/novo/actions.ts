@@ -19,6 +19,7 @@ export async function createClientAction(
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const companyName = String(formData.get("companyName") ?? "").trim() || null;
+  const tradeName = String(formData.get("tradeName") ?? "").trim() || null;
   const cnpj = String(formData.get("cnpj") ?? "").trim() || null;
   const taxRegime = String(formData.get("taxRegime") ?? "").trim() || null;
 
@@ -31,7 +32,7 @@ export async function createClientAction(
 
   const passwordHash = await bcrypt.hash(password, 10);
   const user = await prisma.user.create({
-    data: { name, email, passwordHash, role: "CLIENT", companyName, cnpj, taxRegime },
+    data: { name, email, passwordHash, role: "CLIENT", companyName, tradeName, cnpj, taxRegime },
   });
 
   revalidatePath("/admin/clientes");

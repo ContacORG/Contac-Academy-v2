@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useEffect } from "react";
+import Link from "next/link";
 import { FormToast } from "@/components/ui/form-toast";
 import { createMaterialAction, type MaterialState } from "./actions";
 
@@ -10,9 +11,11 @@ type LessonOption = { id: string; title: string; courseTitle: string };
 export function CreateMaterialForm({
   courses,
   lessons,
+  categories,
 }: {
   courses: CourseOption[];
   lessons: LessonOption[];
+  categories: string[];
 }) {
   const [state, formAction, pending] = useActionState<MaterialState, FormData>(
     createMaterialAction,
@@ -40,15 +43,27 @@ export function CreateMaterialForm({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="category" className="text-sm font-medium text-foreground">
-            Categoria
-          </label>
-          <input
+          <div className="flex items-center justify-between">
+            <label htmlFor="category" className="text-sm font-medium text-foreground">
+              Categoria
+            </label>
+            <Link href="/admin/categorias" className="text-xs font-medium text-primary hover:underline">
+              Gerenciar categorias
+            </Link>
+          </div>
+          <select
             id="category"
             name="category"
-            placeholder="Ex.: Guias, Checklists, Planilhas"
-            className="rounded-lg border border-border bg-surface px-3.5 py-2.5 text-[15px] text-foreground placeholder:text-faint outline-none transition focus:border-primary focus:ring-2 focus:ring-primary-soft"
-          />
+            defaultValue=""
+            className="rounded-lg border border-border bg-surface px-3.5 py-2.5 text-[15px] text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary-soft"
+          >
+            <option value="">Sem categoria</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
