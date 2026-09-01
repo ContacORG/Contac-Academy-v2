@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, UsersRound, Search } from "lucide-react";
+import { Plus, UsersRound, Search, UserPlus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 
@@ -18,11 +18,14 @@ export default async function ClientesPage({
 }) {
   const { q, filtro = "todos" } = await searchParams;
 
-  const allClients = await prisma.user.findMany({
-    where: { role: "CLIENT" },
-    orderBy: { createdAt: "desc" },
-    include: { groups: { include: { group: true } } },
-  });
+  const [allClients, pendingCount] = await Promise.all([
+    prisma.user.findMany({
+      where: { role: "CLIENT", status: { not: "PENDING" } },
+      orderBy: { createdAt: "desc" },
+      include: { groups: { include: { group: true } } },
+    }),
+    prisma.user.count({ where: { role: "CLIENT", status: "PENDING" } }),
+  ]);
 
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
@@ -63,6 +66,17 @@ export default async function ClientesPage({
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2.5">
+          <Link
+            href="/admin/cadastros"
+            className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-surface-alt"
+          >
+            <UserPlus className="h-4 w-4" /> Cadastros pendentes
+            {pendingCount > 0 && (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-accent-foreground">
+                {pendingCount}
+              </span>
+            )}
+          </Link>
           <Link
             href="/admin/grupos"
             className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-surface-alt"

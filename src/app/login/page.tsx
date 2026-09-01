@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ShieldCheck, Award, Users2 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { LoginForm } from "./login-form";
@@ -83,6 +84,13 @@ export default async function LoginPage({
           </p>
 
           <LoginForm callbackUrl={callbackUrl || "/"} />
+
+          <p className="mt-6 text-center text-sm text-muted">
+            Ainda não tem acesso?{" "}
+            <Link href="/cadastro" className="font-medium text-accent-strong hover:underline">
+              Solicitar cadastro
+            </Link>
+          </p>
         </div>
       </div>
     </div>

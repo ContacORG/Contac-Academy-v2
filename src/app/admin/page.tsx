@@ -38,7 +38,7 @@ export default async function AdminDashboardPage() {
     prisma.accessLog.count({ where: { action: "LOGIN" } }),
   ]);
 
-  const clients = await prisma.user.findMany({ where: { role: "CLIENT" } });
+  const clients = await prisma.user.findMany({ where: { role: "CLIENT", status: { not: "PENDING" } } });
   let percentSum = 0;
   let countedClients = 0;
   for (const client of clients) {
@@ -192,7 +192,16 @@ export default async function AdminDashboardPage() {
     orderBy: { startsAt: "asc" },
   });
 
+  const pendingRegistrations = await prisma.user.count({
+    where: { role: "CLIENT", status: "PENDING" },
+  });
+
   const attentionItems = [
+    pendingRegistrations > 0 && {
+      level: "critical" as const,
+      text: `${pendingRegistrations} cadastro${pendingRegistrations === 1 ? "" : "s"} aguardando aprovação`,
+      href: "/admin/cadastros",
+    },
     inactiveClients > 0 && {
       level: "critical" as const,
       text: `${inactiveClients} cliente${inactiveClients === 1 ? "" : "s"} inativo${inactiveClients === 1 ? "" : "s"} há mais de 30 dias`,

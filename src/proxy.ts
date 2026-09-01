@@ -38,7 +38,7 @@ export default auth((req) => {
     return NextResponse.redirect(redirectUrl);
   }
 
-  if (nextUrl.pathname === "/login" && isLoggedIn) {
+  if ((nextUrl.pathname === "/login" || nextUrl.pathname === "/cadastro") && isLoggedIn) {
     return NextResponse.redirect(
       new URL(role === "ADMIN" ? "/admin" : "/dashboard", nextUrl)
     );
@@ -59,5 +59,6 @@ export const config = {
     "/eventos/:path*",
     "/ajuda/:path*",
     "/login",
+    "/cadastro",
   ],
 };
